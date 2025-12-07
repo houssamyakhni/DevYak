@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Facebook, Twitter, Linkedin, Instagram, Mail, MapPin, Phone } from "lucide-react";
+import BeirutTime from "./BeirutTime";
 
 export default function Footer() {
     return (
@@ -8,8 +9,8 @@ export default function Footer() {
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
                     {/* Brand */}
                     <div className="space-y-4">
-                        <h3 className="text-2xl font-bold text-white">
-                            Dev<span className="text-brand-blue">Ya</span><span className="text-brand-orange">K</span>
+                        <h3 className="text-2xl font-bold text-brand-blue">
+                            Dev<span className="text-brand-orange">YaK</span>
                         </h3>
                         <p className="text-gray-400 text-sm leading-relaxed">
                             Empowering businesses with cutting-edge software solutions. Desktop apps, websites, and specialized services tailored for the future.
@@ -36,17 +37,18 @@ export default function Footer() {
                         <ul className="space-y-3">
                             <li className="flex items-center text-gray-400 text-sm">
                                 <Mail className="w-4 h-4 mr-2 text-brand-orange" />
-                                info@devyak.com
+                                contact.devyak@gmail.com
                             </li>
                             <li className="flex items-center text-gray-400 text-sm">
                                 <Phone className="w-4 h-4 mr-2 text-brand-orange" />
-                                +1 (555) 123-4567
+                                +961 81 849 624
                             </li>
                             <li className="flex items-center text-gray-400 text-sm">
                                 <MapPin className="w-4 h-4 mr-2 text-brand-orange" />
                                 123 Tech Avenue, Innovation City
                             </li>
                         </ul>
+                        <BeirutTime />
                     </div>
 
                     {/* Social */}
