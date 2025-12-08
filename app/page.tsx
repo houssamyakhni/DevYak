@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, Code, Monitor, Zap, X, Mail } from "lucide-react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Suspense, useState, useEffect } from "react";
+import { Suspense, useState, useEffect, useRef } from "react";
 
 const BackgroundBubbles = ({ count, type }: { count: number; type: "up" | "random" }) => {
   const [bubbles, setBubbles] = useState<Array<{
@@ -90,6 +90,159 @@ const BackgroundBubbles = ({ count, type }: { count: number; type: "up" | "rando
     </div>
   );
 };
+
+const StarField = ({ count = 50 }: { count?: number }) => {
+  const [stars, setStars] = useState<Array<{
+    x: number;
+    y: number;
+    size: number;
+    duration: number;
+    delay: number;
+  }>>([]);
+
+  useEffect(() => {
+    const newStars = Array.from({ length: count }).map(() => ({
+      x: Math.random() * 100,
+      y: Math.random() * 100,
+      size: Math.random() * 2 + 1, // 1-3px size
+      duration: Math.random() * 3 + 2,
+      delay: Math.random() * 2,
+    }));
+    setStars(newStars);
+  }, [count]);
+
+  return (
+    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+      {stars.map((star, i) => (
+        <motion.div
+          key={i}
+          className="absolute rounded-full bg-white"
+          style={{
+            left: `${star.x}%`,
+            top: `${star.y}%`,
+            width: star.size,
+            height: star.size,
+            opacity: 0.2, // Base opacity
+            boxShadow: `0 0 ${star.size * 2}px rgba(255, 255, 255, 0.8)` // Glow effect
+          }}
+          animate={{
+            opacity: [0.2, 0.8, 0.2],
+            scale: [1, 1.2, 1],
+            y: [0, -10, 0], // Slight float
+          }}
+          transition={{
+            duration: star.duration,
+            repeat: Infinity,
+            ease: "easeInOut",
+            delay: star.delay,
+          }}
+        />
+      ))}
+    </div>
+  );
+};
+
+const NetworkBackground = () => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    const particles: Array<{ x: number; y: number; vx: number; vy: number; color: string }> = [];
+    const particleCount = width < 768 ? 40 : 80;
+
+    for (let i = 0; i < particleCount; i++) {
+      particles.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.5,
+        vy: (Math.random() - 0.5) * 0.5,
+        color: Math.random() > 0.5 ? '#00FFFF' : '#FF5F1F'
+      });
+    }
+
+    let mouse = { x: 0, y: 0 };
+
+    const animate = () => {
+      ctx.clearRect(0, 0, width, height);
+
+      particles.forEach(p => {
+        // Move
+        p.x += p.vx;
+        p.y += p.vy;
+
+        // Bounce
+        if (p.x < 0 || p.x > width) p.vx *= -1;
+        if (p.y < 0 || p.y > height) p.vy *= -1;
+
+        // Interactions
+        const dx = mouse.x - p.x;
+        const dy = mouse.y - p.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < 200) {
+          // Slight attraction
+          p.x += dx * 0.005;
+          p.y += dy * 0.005;
+        }
+
+        // Draw Particle
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+      });
+
+      // Draw Connections
+      particles.forEach((p1, i) => {
+        for (let j = i + 1; j < particles.length; j++) {
+          const p2 = particles[j];
+          const dx = p1.x - p2.x;
+          const dy = p1.y - p2.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+
+          if (dist < 150) {
+            ctx.beginPath();
+            ctx.strokeStyle = `rgba(255, 255, 255, ${1 - dist / 150})`;
+            ctx.lineWidth = 0.5;
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+          }
+        }
+      });
+
+      requestAnimationFrame(animate);
+    };
+    animate();
+
+    const handleResize = () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    };
+    const handleMouseMove = (e: MouseEvent) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    };
+
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('mousemove', handleMouseMove);
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('mousemove', handleMouseMove);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />;
+};
+
 
 const ContactForm = () => {
   const [formData, setFormData] = useState({ name: "", email: "", message: "" });
@@ -207,59 +360,12 @@ function HeroSection() {
 
   return (
     <section className="relative h-screen flex items-center justify-center overflow-hidden">
-      {/* Animated Atom/Globe Background */}
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-30">
-        {/* Core Glow */}
-        <div className="absolute w-[500px] h-[500px] bg-brand-blue/10 rounded-full" />
+      {/* Moving Stars Background */}
+      {/* Animated Network Background (Interactive) */}
+      <NetworkBackground />
+      {/* <div className="absolute inset-0 bg-black/20 pointer-events-none" /> Removed overlay as requested for cleaner look */}
 
-        {/* Rotating Rings */}
-        {[0, 1, 2].map((i) => (
-          <motion.div
-            key={i}
-            className="absolute border border-gray-700/50 rounded-[50%]"
-            style={{
-              width: 600 + i * 100,
-              height: 200 + i * 50,
-            }}
-            animate={{
-              rotate: 360,
-            }}
-            transition={{
-              duration: 20 - i * 5,
-              repeat: Infinity,
-              ease: "linear",
-              delay: i * 2, // Desynchronize rings
-            }}
-          />
-        ))}
 
-        {/* Diagonal Orbits */}
-        {[0, 60, 120].map((deg, i) => (
-          <motion.div
-            key={`orbit-${i}`}
-            className="absolute border border-brand-blue/20 rounded-[50%]"
-            style={{
-              width: 700,
-              height: 700,
-              rotateX: 70,
-              rotateY: deg,
-            }}
-            animate={{
-              rotate: 360,
-            }}
-            transition={{
-              duration: 30,
-              repeat: Infinity,
-              ease: "linear",
-              delay: i * 5,
-            }}
-          />
-        ))}
-      </div>
-
-      {/* Ambient Glows */}
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-brand-blue/10 rounded-full pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-brand-orange/10 rounded-full pointer-events-none" />
 
       <div className="container relative z-10 px-4 mx-auto text-center">
         <AnimatePresence mode="wait">
@@ -439,7 +545,7 @@ export default function Home() {
               { title: "EventHub", category: "Web Platform", desc: "Comprehensive Event Management System", tech: "Next.js" },
               { title: "Monjez", category: "Freelance Market", desc: "Connecting talent with opportunity", tech: "React" },
               { title: "Online Shopping", category: "E-Commerce", desc: "10+ Custom Storefronts deployed", tech: "React" },
-              { title: "Movie Store", category: "Web Platform", desc: "Digital media streaming & management", tech: "Shopify/Next" },
+              { title: "Social Media App", category: "Social Platform", desc: "Real-time chat, posts, and stories", tech: "React Native" },
               { title: "Hospital Manager", category: "Enterprise System", desc: "Full-scale patient & staff management", tech: "React/Next.js" },
               { title: "Super Market", category: "POS System", desc: "Inventory and sales tracking", tech: "Python" },
               { title: "Logo Collection", category: "Design", desc: "10+ Brand Identities Created", tech: "Java" },
@@ -466,8 +572,8 @@ export default function Home() {
                     <h3 className="text-2xl font-bold text-white mb-2 group-hover:text-brand-orange transition-colors">{item.title}</h3>
                     <p className="text-gray-400 text-sm mb-4">{item.desc}</p>
                   </div>
-                  <div className="flex items-center justify-between border-t border-gray-800 pt-4 mt-4">
-                    <span className="text-xs text-gray-500 font-mono">{item.tech}</span>
+                  <div className="flex items-center justify-end border-t border-gray-800 pt-4 mt-4">
+                    {/* Tech text removed as requested */}
                     <ArrowRight className="w-4 h-4 text-white transform -translate-x-4 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 transition-all" />
                   </div>
                 </div>
